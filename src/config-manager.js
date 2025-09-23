@@ -83,10 +83,20 @@ class ConfigManager {
         
         try {
             console.log(`Testing ${testMode} backend at ${url}`);
-            const response = await fetch(`${url}/api/health`, {
+            
+            // For local backend, test the root endpoint
+            // For cloud backend, test the health endpoint  
+            const testEndpoint = testMode === 'local' ? url : `${url}/api/health`;
+            
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
+            
+            const response = await fetch(testEndpoint, {
                 method: 'GET',
-                timeout: 5000
+                signal: controller.signal
             });
+            
+            clearTimeout(timeoutId);
             
             if (response.ok) {
                 return { success: true, mode: testMode, url };
@@ -94,6 +104,9 @@ class ConfigManager {
                 return { success: false, mode: testMode, url, error: `HTTP ${response.status}` };
             }
         } catch (error) {
+            if (error.name === 'AbortError') {
+                return { success: false, mode: testMode, url, error: 'Connection timeout' };
+            }
             return { success: false, mode: testMode, url, error: error.message };
         }
     }
