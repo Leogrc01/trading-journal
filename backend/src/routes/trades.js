@@ -129,6 +129,7 @@ router.post('/', auth, [
   body('quantity').isNumeric({ min: 0 }),
   body('entryPrice').isNumeric({ min: 0 }),
   body('entryDate').isISO8601().toDate(),
+  body('riskPercentage').optional().isNumeric({ min: 0.25, max: 10 }),
   body('strategy').optional().isLength({ min: 1 }).trim(),
   body('notes').optional().isLength({ max: 1000 }).trim()
 ], (req, res) => {
@@ -151,6 +152,7 @@ router.post('/', auth, [
       exitDate,
       stopLoss,
       takeProfit,
+      riskPercentage,
       strategy,
       notes,
       commission
@@ -183,6 +185,7 @@ router.post('/', auth, [
       exitDate: exitDate ? new Date(exitDate).toISOString() : null,
       stopLoss: stopLoss ? parseFloat(stopLoss) : null,
       takeProfit: takeProfit ? parseFloat(takeProfit) : null,
+      riskPercentage: riskPercentage ? parseFloat(riskPercentage) : null,
       strategy: strategy || 'Default',
       notes: notes || '',
       commission: commissionCost,
@@ -216,6 +219,7 @@ router.put('/:id', auth, [
   body('quantity').optional().isNumeric({ min: 0 }),
   body('entryPrice').optional().isNumeric({ min: 0 }),
   body('entryDate').optional().isISO8601().toDate(),
+  body('riskPercentage').optional().isNumeric({ min: 0.25, max: 10 }),
   body('strategy').optional().isLength({ min: 1 }).trim(),
   body('notes').optional().isLength({ max: 1000 }).trim()
 ], (req, res) => {
