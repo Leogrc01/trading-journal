@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Trading Journal - Complete App</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.min.js"></script>
+    <script src="config-manager.js"></script>
     <script src="trade-details.js"></script>
     <style>
         * {
@@ -985,6 +986,56 @@
             <div id="accountPage" class="page">
                 <h2 style="margin-bottom: 20px;">⚙️ Account Settings</h2>
                 
+                <!-- Backend Configuration -->
+                <div style="background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); max-width: 800px; margin: 0 auto 32px; border-left: 4px solid #3b82f6;">
+                    <h3 style="margin-bottom: 16px; color: #1e293b;">🌐 Backend Configuration</h3>
+                    <p style="color: #64748b; margin-bottom: 20px; font-size: 14px;">Choose between local backend (embedded server) or cloud backend for your trading data.</p>
+                    
+                    <div style="display: flex; gap: 16px; margin-bottom: 20px;">
+                        <div class="backend-option" id="localBackendOption" onclick="selectBackendMode('local')" style="flex: 1; padding: 16px; border: 2px solid #e5e7eb; border-radius: 12px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 20px; height: 20px; border: 2px solid #e5e7eb; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                                <div style="width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; display: none;" id="localCheck"></div>
+                            </div>
+                            <div>
+                                <div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+                                    🏠 Local Backend
+                                    <span id="localStatus" style="font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: 500;">CHECKING...</span>
+                                </div>
+                                <div style="font-size: 12px; color: #64748b;">Embedded server on your device</div>
+                            </div>
+                        </div>
+                        
+                        <div class="backend-option" id="cloudBackendOption" onclick="selectBackendMode('cloud')" style="flex: 1; padding: 16px; border: 2px solid #e5e7eb; border-radius: 12px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 20px; height: 20px; border: 2px solid #e5e7eb; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                                <div style="width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; display: none;" id="cloudCheck"></div>
+                            </div>
+                            <div>
+                                <div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+                                    ☁️ Cloud Backend
+                                    <span id="cloudStatus" style="font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: 500;">CHECKING...</span>
+                                </div>
+                                <div style="font-size: 12px; color: #64748b;">Hosted on Render.com</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="cloudUrlConfig" style="display: none; margin-bottom: 20px; padding: 16px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <div class="form-group" style="margin: 0;">
+                            <label for="cloudBackendUrl" style="font-size: 14px; font-weight: 500; margin-bottom: 8px;">Cloud Backend URL</label>
+                            <input type="url" id="cloudBackendUrl" placeholder="https://your-backend.onrender.com" style="width: 100%; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;">
+                            <small style="color: #64748b; font-size: 12px;">Your Render.com backend URL</small>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <button onclick="saveBackendConfig()" class="btn btn-primary" style="padding: 8px 16px; font-size: 14px;">💾 Save Configuration</button>
+                        <button onclick="testBackendConnections()" class="btn btn-secondary" style="padding: 8px 16px; font-size: 14px;">🔍 Test Connections</button>
+                        <button onclick="autoDetectBackend()" class="btn btn-secondary" style="padding: 8px 16px; font-size: 14px;">✨ Auto-Detect</button>
+                    </div>
+                    
+                    <div id="backendConfigMessage" style="display: none; margin-top: 16px;"></div>
+                </div>
+                
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px; max-width: 800px; margin: 0 auto;">
                     <!-- Profile Settings -->
                     <div style="background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
@@ -1062,10 +1113,15 @@
     </div>
 
     <script>
-        const API_BASE = 'http://localhost:3001/api';
+        // Dynamic API_BASE using configManager
+        function getAPIBase() {
+            return configManager ? configManager.getBackendUrl() + '/api' : 'http://localhost:3001/api';
+        }
+        
         let authToken = localStorage.getItem('authToken');
         let currentTradeType = 'BUY';
         let currentUser = null;
+        let selectedBackendMode = 'local';
 
         // Initialize app - ensure clean auth state first
         document.getElementById('loginPage').style.display = 'none';
@@ -1105,6 +1161,7 @@
             }
 
             try {
+                const API_BASE = getAPIBase();
                 const response = await fetch(API_BASE + endpoint, config);
                 const result = await response.json();
                 
@@ -2033,6 +2090,192 @@
                 closeTradeModal();
             }
         });
+
+        // ==================== BACKEND CONFIGURATION FUNCTIONS ====================
+        
+        // Initialize backend configuration when account page is shown
+        function initializeBackendConfig() {
+            if (!configManager) {
+                console.error('ConfigManager not loaded');
+                return;
+            }
+            
+            const currentMode = configManager.getBackendMode();
+            const currentCloudUrl = configManager.getConfig().backend.cloud.url;
+            
+            // Set selected backend mode
+            selectBackendMode(currentMode);
+            
+            // Set cloud URL
+            document.getElementById('cloudBackendUrl').value = currentCloudUrl;
+            
+            // Test connections automatically
+            testBackendConnections();
+        }
+        
+        function selectBackendMode(mode) {
+            selectedBackendMode = mode;
+            
+            // Update UI
+            document.querySelectorAll('.backend-option').forEach(option => {
+                option.style.border = '2px solid #e5e7eb';
+                option.style.background = 'white';
+            });
+            
+            document.querySelectorAll('#localCheck, #cloudCheck').forEach(check => {
+                check.style.display = 'none';
+            });
+            
+            const selectedOption = document.getElementById(`${mode}BackendOption`);
+            const selectedCheck = document.getElementById(`${mode}Check`);
+            
+            if (selectedOption && selectedCheck) {
+                selectedOption.style.border = '2px solid #3b82f6';
+                selectedOption.style.background = '#f0f9ff';
+                selectedCheck.style.display = 'block';
+            }
+            
+            // Show/hide cloud URL configuration
+            const cloudUrlConfig = document.getElementById('cloudUrlConfig');
+            if (cloudUrlConfig) {
+                cloudUrlConfig.style.display = mode === 'cloud' ? 'block' : 'none';
+            }
+        }
+        
+        async function testBackendConnections() {
+            if (!configManager) {
+                showBackendMessage('ConfigManager not available', 'error');
+                return;
+            }
+            
+            const modes = ['local', 'cloud'];
+            
+            for (const mode of modes) {
+                const statusElement = document.getElementById(`${mode}Status`);
+                if (statusElement) {
+                    statusElement.textContent = 'TESTING...';
+                    statusElement.style.background = '#fef3c7';
+                    statusElement.style.color = '#92400e';
+                }
+                
+                try {
+                    const result = await configManager.testBackendConnection(mode);
+                    const statusElement = document.getElementById(`${mode}Status`);
+                    
+                    if (result.success) {
+                        statusElement.textContent = 'ONLINE';
+                        statusElement.style.background = '#dcfce7';
+                        statusElement.style.color = '#166534';
+                    } else {
+                        statusElement.textContent = 'OFFLINE';
+                        statusElement.style.background = '#fef2f2';
+                        statusElement.style.color = '#991b1b';
+                    }
+                } catch (error) {
+                    const statusElement = document.getElementById(`${mode}Status`);
+                    if (statusElement) {
+                        statusElement.textContent = 'ERROR';
+                        statusElement.style.background = '#fef2f2';
+                        statusElement.style.color = '#991b1b';
+                    }
+                }
+            }
+        }
+        
+        function saveBackendConfig() {
+            if (!configManager) {
+                showBackendMessage('ConfigManager not available', 'error');
+                return;
+            }
+            
+            try {
+                // Save backend mode
+                configManager.setBackendMode(selectedBackendMode);
+                
+                // Save cloud URL if it's changed
+                const cloudUrl = document.getElementById('cloudBackendUrl').value;
+                if (cloudUrl && cloudUrl.trim()) {
+                    configManager.setCloudUrl(cloudUrl.trim());
+                }
+                
+                showBackendMessage(`✅ Configuration saved! Using ${selectedBackendMode} backend.`, 'success');
+                
+                // Test the new configuration
+                setTimeout(testBackendConnections, 500);
+                
+            } catch (error) {
+                showBackendMessage('❌ Failed to save configuration: ' + error.message, 'error');
+            }
+        }
+        
+        async function autoDetectBackend() {
+            if (!configManager) {
+                showBackendMessage('ConfigManager not available', 'error');
+                return;
+            }
+            
+            try {
+                showBackendMessage('🔍 Auto-detecting best backend...', 'info');
+                const result = await configManager.autoDetectBackend();
+                
+                if (result.success) {
+                    selectBackendMode(result.mode);
+                    showBackendMessage(`✅ Auto-detected ${result.mode} backend: ${result.url}`, 'success');
+                } else {
+                    showBackendMessage(`⚠️ No backend available. Please check your configuration.`, 'warning');
+                }
+                
+                // Update status indicators
+                setTimeout(testBackendConnections, 500);
+                
+            } catch (error) {
+                showBackendMessage('❌ Auto-detection failed: ' + error.message, 'error');
+            }
+        }
+        
+        function showBackendMessage(message, type = 'info') {
+            const messageDiv = document.getElementById('backendConfigMessage');
+            if (!messageDiv) return;
+            
+            const colors = {
+                success: { bg: '#f0fdf4', color: '#166534', border: '#bbf7d0' },
+                error: { bg: '#fef2f2', color: '#991b1b', border: '#fecaca' },
+                warning: { bg: '#fef3c7', color: '#92400e', border: '#fed7aa' },
+                info: { bg: '#f0f9ff', color: '#1e40af', border: '#bfdbfe' }
+            };
+            
+            const style = colors[type] || colors.info;
+            
+            messageDiv.innerHTML = `
+                <div style="padding: 12px 16px; border-radius: 8px; background: ${style.bg}; color: ${style.color}; border: 1px solid ${style.border}; font-size: 14px;">
+                    ${message}
+                </div>
+            `;
+            messageDiv.style.display = 'block';
+            
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageDiv.style.display = 'none';
+                }, 5000);
+            }
+        }
+        
+        // Initialize backend configuration when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Wait for config manager to be ready
+            setTimeout(initializeBackendConfig, 100);
+        });
+        
+        // Also initialize when account page is shown
+        const originalShowPage = window.showPage || function() {};
+        window.showPage = function(page) {
+            originalShowPage(page);
+            if (page === 'account') {
+                setTimeout(initializeBackendConfig, 100);
+            }
+        };
+
     </script>
 </body>
 </html>

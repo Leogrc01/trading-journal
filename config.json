@@ -1,0 +1,16 @@
+{
+  "backend": {
+    "mode": "local",
+    "local": {
+      "url": "http://localhost:3001"
+    },
+    "cloud": {
+      "url": "https://trading-journal-api-9vt9.onrender.com",
+      "enabled": true
+    }
+  },
+  "app": {
+    "version": "1.4.0",
+    "name": "Trading Journal"
+  }
+}
