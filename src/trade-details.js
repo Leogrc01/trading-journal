@@ -197,7 +197,8 @@ async function saveTradeComments() {
     const comments = document.getElementById('tradeComments').value;
     
     try {
-        const response = await fetch(`http://localhost:3001/api/trades/${currentTradeId}/comments`, {
+        const API_BASE = window.getAPIBase ? window.getAPIBase() : 'http://localhost:3001/api';
+        const response = await fetch(`${API_BASE}/trades/${currentTradeId}/comments`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
@@ -241,7 +242,8 @@ async function uploadScreenshot() {
     formData.append('description', `Screenshot for trade ${currentTradeId}`);
     
     try {
-        const response = await fetch(`http://localhost:3001/api/trades/${currentTradeId}/upload`, {
+        const API_BASE = window.getAPIBase ? window.getAPIBase() : 'http://localhost:3001/api';
+        const response = await fetch(`${API_BASE}/trades/${currentTradeId}/upload`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${localStorage.getItem('authToken')}`
@@ -269,7 +271,8 @@ async function uploadScreenshot() {
 // Load trade attachments
 async function loadTradeAttachments(tradeId) {
     try {
-        const response = await fetch(`http://localhost:3001/api/trades/${tradeId}/attachments`, {
+        const API_BASE = window.getAPIBase ? window.getAPIBase() : 'http://localhost:3001/api';
+        const response = await fetch(`${API_BASE}/trades/${tradeId}/attachments`, {
             headers: {
                 'Authorization': `Bearer ${localStorage.getItem('authToken')}`
             }
@@ -319,7 +322,8 @@ async function deleteAttachment(attachmentId) {
     if (!currentTradeId || !confirm('Are you sure you want to delete this screenshot?')) return;
     
     try {
-        const response = await fetch(`http://localhost:3001/api/trades/${currentTradeId}/attachments/${attachmentId}`, {
+        const API_BASE = window.getAPIBase ? window.getAPIBase() : 'http://localhost:3001/api';
+        const response = await fetch(`${API_BASE}/trades/${currentTradeId}/attachments/${attachmentId}`, {
             method: 'DELETE',
             headers: {
                 'Authorization': `Bearer ${localStorage.getItem('authToken')}`
@@ -340,7 +344,8 @@ async function deleteAttachment(attachmentId) {
 
 // Helper function to find trade by ID from the API
 function findTradeById(tradeId) {
-    return fetch(`http://localhost:3001/api/trades/${tradeId}`, {
+    const API_BASE = window.getAPIBase ? window.getAPIBase() : 'http://localhost:3001/api';
+    return fetch(`${API_BASE}/trades/${tradeId}`, {
         headers: {
             'Authorization': `Bearer ${localStorage.getItem('authToken')}`
         }
