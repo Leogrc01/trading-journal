@@ -2,6 +2,24 @@
 
 All notable changes to the Trading Journal App will be documented in this file.
 
+## [1.4.3] - 2025-09-23
+
+### 💬 Improved Error Messages
+- **Clearer Login Errors**: Distinct messages for "Email not found" vs "Incorrect password"
+- **Better Registration Feedback**: Specific message when email already exists with suggestion to login instead
+- **Enhanced UI**: Improved error alert styling with icons and better visual hierarchy
+- **User-Friendly Language**: More helpful error messages that guide users to the right action
+
+### 🎨 UI/UX Improvements
+- **Alert System**: Enhanced alert styling with icons (⚠️, ✅, ℹ️) and colored left borders
+- **Better Error Display**: Improved padding, shadows, and typography for error messages
+- **Consistent Messaging**: Unified error message format across both local and cloud backends
+
+### 🔧 Backend Consistency
+- **Unified Error Format**: Both local and cloud backends now return detailed error messages
+- **Better API Response**: Frontend prioritizes detailed 'message' field over generic 'error' field
+- **Improved Debugging**: Enhanced error logging and more informative API responses
+
 ## [1.4.2] - 2025-09-23
 
 ### ☁️ Cloud-First Architecture
