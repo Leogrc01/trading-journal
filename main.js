@@ -89,19 +89,40 @@ async function startBackendServer() {
     } catch (error) {
         console.error('❌ Failed to start embedded server:', error);
         console.error('Error details:', error.message);
-        showBackendError(error.message);
+        
+        // Always load the frontend, even if backend fails
+        // The frontend will handle backend configuration
+        console.log('📄 Loading frontend without local backend...');
+        loadFrontendDirectly();
+        
+        // Show error message but don't block the app
+        setTimeout(() => {
+            showBackendError(error.message);
+        }, 2000);
     }
 }
 
 function showBackendError(details = '') {
     const message = details ? 
-        `Failed to start the backend server.\n\nError: ${details}\n\nThis usually happens in packaged apps. Consider using the cloud backend option.` :
-        'Failed to start the backend server. Please ensure Node.js is installed and try again.';
+        `🚀 Trading Journal v1.4.0 - Backend Configuration\n\nLocal backend failed to start: ${details}\n\n🌐 SOLUTION: Use the new Cloud Backend feature!\n\n1. The app will load normally\n2. Go to Account Settings (⚙️ menu)\n3. Find "Backend Configuration" section\n4. Select "Cloud Backend" or use "Auto-Detect"\n\n☁️ Your data will be safely stored in the cloud and synced across devices.\n\n💡 This is exactly why we built the flexible backend system in v1.4.0!` :
+        '🚀 Trading Journal v1.4.0\n\nLocal backend unavailable. Please use the Cloud Backend option in Account Settings.';
     
-    dialog.showErrorBox(
-        'Backend Server Error',
-        message
-    );
+    dialog.showMessageBox(mainWindow, {
+        type: 'info',
+        title: 'Backend Configuration - v1.4.0',
+        message: message,
+        buttons: ['OK', 'Open Account Settings'],
+        defaultId: 0
+    }).then((result) => {
+        if (result.response === 1 && mainWindow) {
+            // User clicked "Open Account Settings" - inject JavaScript to show account page
+            mainWindow.webContents.executeJavaScript(`
+                if (typeof showPage === 'function') {
+                    showPage('account');
+                }
+            `);
+        }
+    });
 }
 
 function loadFrontendDirectly() {

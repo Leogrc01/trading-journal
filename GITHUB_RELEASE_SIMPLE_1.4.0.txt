@@ -1,0 +1,51 @@
+RELEASE TITLE:
+🌐 Trading Journal v1.4.0 - Backend Configuration Support
+
+RELEASE DESCRIPTION:
+Major update introducing flexible backend configuration! Now you can choose between local embedded server or cloud backend, with automatic fallback and seamless switching.
+
+## 🎉 What's New
+
+### ✨ Backend Configuration
+- **🏠 Local Backend**: Embedded server on your device (offline-ready)
+- **☁️ Cloud Backend**: Connect to Render.com or your custom backend
+- **🔄 Hot-swapping**: Switch backends without restarting
+- **✨ Auto-detection**: App finds the best available backend automatically
+
+### 🔍 Smart Features
+- Real-time connectivity testing with ONLINE/OFFLINE indicators
+- Persistent configuration saved locally
+- Custom backend URL support
+- Seamless fallback when backends become unavailable
+
+### 🎨 Enhanced UI
+- New "Backend Configuration" section in Account Settings
+- Visual backend selection interface
+- Detailed status messages and feedback
+
+## 🚀 Why This Update?
+
+This release solves the common embedded backend issues in packaged apps by offering multiple backend options. Perfect for users who want:
+- **Reliability**: Automatic fallback to working backend
+- **Flexibility**: Local for privacy, cloud for sync
+- **Simplicity**: Auto-detection handles everything
+
+## 📦 Downloads
+
+- **Intel Mac**: Trading Journal-1.4.0.dmg
+- **Apple Silicon Mac**: Trading Journal-1.4.0-arm64.dmg
+
+## 🔧 Quick Setup
+
+1. Install and launch the app
+2. Go to Account Settings → Backend Configuration  
+3. Choose Local or Cloud backend (or use Auto-Detect)
+4. Save and start trading!
+
+**Default cloud backend**: https://trading-journal-api-9vt9.onrender.com
+
+All your existing data is preserved and compatible with both backends!
+
+---
+
+*Built for traders who need reliable, flexible trading journal solutions* 📈
