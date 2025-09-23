@@ -199,6 +199,56 @@ app.post('/api/auth/login', async (req, res) => {
     }
 });
 
+// Account deletion endpoint
+app.delete('/api/auth/delete', authMiddleware, async (req, res) => {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        
+        // First, delete all trade attachments for this user
+        await client.query(`
+            DELETE FROM trade_attachments 
+            WHERE trade_id IN (
+                SELECT id FROM trades WHERE user_id = $1
+            )
+        `, [req.user.userId]);
+        
+        // Then, delete all trades for this user
+        const tradesResult = await client.query(
+            'DELETE FROM trades WHERE user_id = $1',
+            [req.user.userId]
+        );
+        
+        // Finally, delete the user account
+        const userResult = await client.query(
+            'DELETE FROM users WHERE id = $1 RETURNING email',
+            [req.user.userId]
+        );
+        
+        if (userResult.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ error: 'User not found' });
+        }
+        
+        await client.query('COMMIT');
+        
+        console.log(`🗑️ Account deleted: ${userResult.rows[0].email} (${tradesResult.rowCount} trades removed)`);
+        
+        res.json({
+            message: 'Account deleted successfully',
+            email: userResult.rows[0].email,
+            deletedTrades: tradesResult.rowCount
+        });
+        
+    } catch (error) {
+        await client.query('ROLLBACK');
+        console.error('Account deletion error:', error);
+        res.status(500).json({ error: 'Failed to delete account' });
+    } finally {
+        client.release();
+    }
+});
+
 // Trades routes
 app.get('/api/trades', authMiddleware, async (req, res) => {
     try {
