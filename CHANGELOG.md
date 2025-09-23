@@ -2,6 +2,31 @@
 
 All notable changes to the Trading Journal App will be documented in this file.
 
+## [1.4.4] - 2025-09-23
+
+### 🔧 Critical Bug Fixes
+- **Fixed "Cannot read properties of undefined (reading 'toLocaleString')"** error on Windows/cross-platform
+- **Robust Numeric Handling**: Added safe defaults for all numeric operations (P&L, quantities, prices)
+- **Dashboard Stability**: Enhanced error handling in dashboard loading with detailed fallbacks
+- **Cross-Platform Compatibility**: Improved data validation for different environments
+
+### 🛡️ Data Safety
+- **Safe Number Utility**: Added `safeNumber()` function to handle undefined/null values
+- **Default Values**: All metrics now have safe defaults (0 for numeric values, empty arrays for lists)
+- **Error Resilience**: Dashboard continues to work even with malformed/missing API data
+- **Logging Enhancement**: Better error logging for debugging dashboard issues
+
+### 🐛 Specific Fixes
+- **Metrics Rendering**: Safe handling of totalPnL, winRate, profitFactor values
+- **Trade Display**: Protected quantity, entryPrice, totalValue from being undefined
+- **Calendar Display**: Robust P&L calculations with fallback values
+- **Current Capital**: Safe arithmetic operations for capital calculations
+
+### 🌍 Platform Support
+- **Windows Compatibility**: Resolved JavaScript errors specific to Windows Electron builds
+- **Cross-Browser Support**: Enhanced compatibility across different JavaScript engines
+- **Development Environment**: Better handling of development vs production data states
+
 ## [1.4.3] - 2025-09-23
 
 ### 💬 Improved Error Messages

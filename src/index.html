@@ -1629,6 +1629,14 @@
             }
         }
 
+        // Utility function to safely handle numeric values
+        function safeNumber(value, defaultValue = 0) {
+            if (value === null || value === undefined || isNaN(value)) {
+                return defaultValue;
+            }
+            return Number(value);
+        }
+        
         async function loadDashboard() {
             try {
                 console.log('📋 Loading dashboard...');
@@ -1654,17 +1662,32 @@
                 ]);
 
                 console.log('✅ Dashboard data loaded successfully');
-                renderMetrics(dashboardData.overview);
-                renderRecentTrades(dashboardData.recentTrades);
-                renderOpenTrades(allTrades.trades.filter(t => t.status === 'OPEN'));
-                updateCurrentCapital(dashboardData.overview.totalPnL);
-                renderTradingCalendar(allTrades.trades);
+                console.log('Dashboard data:', dashboardData);
+                console.log('Trades data:', allTrades);
+                
+                // Provide safe defaults in case of missing data
+                const safeOverview = {
+                    totalPnL: safeNumber(dashboardData?.overview?.totalPnL, 0),
+                    winRate: safeNumber(dashboardData?.overview?.winRate, 0),
+                    totalTrades: safeNumber(dashboardData?.overview?.totalTrades, 0),
+                    profitFactor: safeNumber(dashboardData?.overview?.profitFactor, 0)
+                };
+                
+                const safeRecentTrades = Array.isArray(dashboardData?.recentTrades) ? dashboardData.recentTrades : [];
+                const safeAllTrades = Array.isArray(allTrades?.trades) ? allTrades.trades : [];
+                
+                renderMetrics(safeOverview);
+                renderRecentTrades(safeRecentTrades);
+                renderOpenTrades(safeAllTrades.filter(t => t?.status === 'OPEN'));
+                updateCurrentCapital(safeOverview.totalPnL);
+                renderTradingCalendar(safeAllTrades);
                 loadCalendarState();
 
             } catch (error) {
                 console.error('❌ Dashboard loading error:', error);
+                console.error('Full error:', error);
                 document.getElementById('dashboardMetrics').innerHTML = 
-                    `<div class="alert alert-error">Failed to load dashboard data<br><small>Error: ${error.message}</small></div>`;
+                    `<div class="alert alert-error">Failed to load dashboard data<br><small>Error: ${error.message}</small><br><small>Please check your network connection and try refreshing the page.</small></div>`;
             }
         }
         
@@ -1703,7 +1726,8 @@
         function updateCurrentCapital(totalPnL) {
             const savedSettings = localStorage.getItem('tradingSettings');
             const initialCapital = savedSettings ? JSON.parse(savedSettings).accountCapital || 10000 : 10000;
-            const currentCapital = initialCapital + totalPnL;
+            const safeTotalPnL = totalPnL ?? 0;
+            const currentCapital = initialCapital + safeTotalPnL;
             
             document.getElementById('currentCapital').textContent = `$${currentCapital.toLocaleString('en-US', {
                 minimumFractionDigits: 2,
@@ -1712,7 +1736,7 @@
             
             // Update color based on profit/loss
             const capitalElement = document.getElementById('currentCapital').parentElement;
-            if (totalPnL >= 0) {
+            if (safeTotalPnL >= 0) {
                 capitalElement.style.background = 'linear-gradient(135deg, #10b981, #059669)';
             } else {
                 capitalElement.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
@@ -1902,28 +1926,36 @@
         function renderMetrics(metrics) {
             const container = document.getElementById('dashboardMetrics');
             
+            // Provide safe defaults for all metrics
+            const safeMetrics = {
+                totalPnL: metrics?.totalPnL ?? 0,
+                winRate: metrics?.winRate ?? 0,
+                totalTrades: metrics?.totalTrades ?? 0,
+                profitFactor: metrics?.profitFactor ?? 0
+            };
+            
             const metricsData = [
                 {
                     label: 'Net P&L',
-                    value: `$${metrics.totalPnL.toFixed(2)}`,
-                    type: metrics.totalPnL >= 0 ? 'positive' : 'negative'
+                    value: `$${safeMetrics.totalPnL.toFixed(2)}`,
+                    type: safeMetrics.totalPnL >= 0 ? 'positive' : 'negative'
                 },
                 {
                     label: 'Win Rate',
-                    value: `${metrics.winRate.toFixed(1)}%`,
-                    type: metrics.winRate >= 50 ? 'positive' : 'negative'
+                    value: `${safeMetrics.winRate.toFixed(1)}%`,
+                    type: safeMetrics.winRate >= 50 ? 'positive' : 'negative'
                 },
                 {
                     label: 'Total Trades',
-                    value: metrics.totalTrades,
+                    value: safeMetrics.totalTrades,
                     type: 'neutral'
                 },
                 {
                     label: 'Profit Factor',
-                    value: metrics.profitFactor === null ? 'N/A' : 
-                           metrics.profitFactor === Infinity ? '∞' : 
-                           metrics.profitFactor.toFixed(2),
-                    type: metrics.profitFactor >= 1.5 ? 'positive' : 'negative'
+                    value: safeMetrics.profitFactor === null ? 'N/A' : 
+                           safeMetrics.profitFactor === Infinity ? '∞' : 
+                           safeMetrics.profitFactor.toFixed(2),
+                    type: safeMetrics.profitFactor >= 1.5 ? 'positive' : 'negative'
                 }
             ];
 
@@ -1943,17 +1975,23 @@
                 return;
             }
             
-            container.innerHTML = trades.slice(0, 5).map(trade => `
-                <div class="trade-item">
-                    <div class="trade-info">
-                        <div class="trade-symbol">${trade.symbol} <span class="trade-status closed">Closed</span></div>
-                        <div class="trade-details">${trade.type} ${trade.quantity.toLocaleString()} @ $${trade.entryPrice}</div>
+            container.innerHTML = trades.slice(0, 5).map(trade => {
+                const safeQuantity = trade.quantity ?? 0;
+                const safeEntryPrice = trade.entryPrice ?? 0;
+                const safePnL = trade.pnl ?? 0;
+                
+                return `
+                    <div class="trade-item">
+                        <div class="trade-info">
+                            <div class="trade-symbol">${trade.symbol || 'Unknown'} <span class="trade-status closed">Closed</span></div>
+                            <div class="trade-details">${trade.type || 'BUY'} ${safeQuantity.toLocaleString()} @ $${safeEntryPrice.toFixed(5)}</div>
+                        </div>
+                        <div class="trade-pnl ${safePnL >= 0 ? 'positive' : 'negative'}">
+                            ${safePnL >= 0 ? '+' : ''}$${safePnL.toFixed(2)}
+                        </div>
                     </div>
-                    <div class="trade-pnl ${trade.pnl >= 0 ? 'positive' : 'negative'}">
-                        ${trade.pnl >= 0 ? '+' : ''}$${trade.pnl.toFixed(2)}
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function renderOpenTrades(trades) {
@@ -1994,29 +2032,36 @@
                 <div style="margin-bottom: 15px; padding: 10px; background: #e3f2fd; border-radius: 8px; font-size: 14px;">
                     🎆 <strong>New Feature:</strong> Click on any trade below to add comments and screenshots!
                 </div>
-            ` + tradesToShow.slice(0, 5).map(trade => `
-                <div class="trade-item clickable-trade" onclick="showTradeDetails('${trade.id}')" style="cursor: pointer; transition: all 0.2s; border: 2px solid transparent;" 
-                     onmouseover="this.style.backgroundColor='#f8fafc'; this.style.borderColor='#3b82f6';" 
-                     onmouseout="this.style.backgroundColor='transparent'; this.style.borderColor='transparent';">
-                    <div class="trade-info">
-                        <div class="trade-symbol">
-                            ${trade.symbol} 
-                            <span class="trade-status open">Open</span>
-                            <span style="font-size: 12px; margin-left: 8px; opacity: 0.7;">📝💭📸</span>
+            ` + tradesToShow.slice(0, 5).map(trade => {
+                const safeQuantity = trade.quantity ?? 0;
+                const safeEntryPrice = trade.entryPrice ?? 0;
+                const safeTotalValue = trade.totalValue ?? 0;
+                const safePnL = trade.pnl ?? 0;
+                
+                return `
+                    <div class="trade-item clickable-trade" onclick="showTradeDetails('${trade.id}')" style="cursor: pointer; transition: all 0.2s; border: 2px solid transparent;" 
+                         onmouseover="this.style.backgroundColor='#f8fafc'; this.style.borderColor='#3b82f6';" 
+                         onmouseout="this.style.backgroundColor='transparent'; this.style.borderColor='transparent';">
+                        <div class="trade-info">
+                            <div class="trade-symbol">
+                                ${trade.symbol || 'Unknown'} 
+                                <span class="trade-status open">Open</span>
+                                <span style="font-size: 12px; margin-left: 8px; opacity: 0.7;">📝💭📸</span>
+                            </div>
+                            <div class="trade-details">${trade.type || 'BUY'} ${safeQuantity.toLocaleString()} @ $${safeEntryPrice.toFixed(5)}</div>
+                            <div style="font-size: 12px; color: #3b82f6; margin-top: 4px; font-weight: 500;">
+                                🖱️ Click to add comments and screenshots
+                            </div>
                         </div>
-                        <div class="trade-details">${trade.type} ${trade.quantity.toLocaleString()} @ $${trade.entryPrice}</div>
-                        <div style="font-size: 12px; color: #3b82f6; margin-top: 4px; font-weight: 500;">
-                            🖱️ Click to add comments and screenshots
+                        <div class="trade-pnl" style="color: ${safePnL >= 0 ? '#10b981' : '#ef4444'};">
+                            $${safeTotalValue.toLocaleString()}
+                            <div style="font-size: 12px; font-weight: normal;">
+                                P&L: ${safePnL >= 0 ? '+' : ''}$${safePnL.toFixed(2)}
+                            </div>
                         </div>
                     </div>
-                    <div class="trade-pnl" style="color: ${(trade.pnl || 0) >= 0 ? '#10b981' : '#ef4444'};">
-                        $${trade.totalValue.toLocaleString()}
-                        <div style="font-size: 12px; font-weight: normal;">
-                            P&L: ${(trade.pnl || 0) >= 0 ? '+' : ''}$${(trade.pnl || 0).toFixed(2)}
-                        </div>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         async function openTradeManager() {
@@ -2045,15 +2090,15 @@
                             <div class="trade-details-grid">
                                 <div class="detail-item">
                                     <div class="detail-label">Quantity</div>
-                                    <div class="detail-value">${trade.quantity.toLocaleString()}</div>
+                                    <div class="detail-value">${(trade.quantity ?? 0).toLocaleString()}</div>
                                 </div>
                                 <div class="detail-item">
                                     <div class="detail-label">Entry Price</div>
-                                    <div class="detail-value">$${trade.entryPrice.toFixed(5)}</div>
+                                    <div class="detail-value">$${(trade.entryPrice ?? 0).toFixed(5)}</div>
                                 </div>
                                 <div class="detail-item">
                                     <div class="detail-label">Total Value</div>
-                                    <div class="detail-value">$${trade.totalValue.toLocaleString()}</div>
+                                    <div class="detail-value">$${(trade.totalValue ?? 0).toLocaleString()}</div>
                                 </div>
                             </div>
                             
