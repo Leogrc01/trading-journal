@@ -348,6 +348,51 @@ app.delete('/api/trades/all', authMiddleware, (req, res) => {
     });
 });
 
+// Delete account endpoint
+app.delete('/api/auth/delete', authMiddleware, (req, res) => {
+    console.log(`🗑️ Deleting account for user ${req.user.userId}`);
+    
+    // Get user email for display in response
+    let userEmail = "unknown";
+    let userId = req.user.userId;
+    
+    // Find user by userId
+    for (const [email, user] of users.entries()) {
+        if (user.id === userId) {
+            userEmail = email;
+            break;
+        }
+    }
+    
+    // 1. Delete all user's trade attachments
+    const userTradeIds = [];
+    for (const [tradeId, trade] of trades.entries()) {
+        if (trade.userId === userId) {
+            userTradeIds.push(tradeId);
+        }
+    }
+    
+    // Delete trades and their attachments
+    userTradeIds.forEach(tradeId => {
+        trades.delete(tradeId);
+        tradeAttachments.delete(tradeId);
+    });
+    
+    // 2. Delete the user account
+    users.delete(userEmail);
+    
+    // 3. Save changes
+    saveData();
+    
+    console.log(`⚠️ Account deleted for ${userEmail} with ${userTradeIds.length} trades`);
+    
+    res.json({
+        message: 'Account deleted successfully',
+        email: userEmail,
+        deletedTrades: userTradeIds.length
+    });
+});
+
 // Analytics endpoint
 app.get('/api/analytics/dashboard', authMiddleware, (req, res) => {
     const userTrades = Array.from(trades.values()).filter(trade => trade.userId === req.user.userId);

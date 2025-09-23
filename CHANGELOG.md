@@ -2,6 +2,43 @@
 
 All notable changes to the Trading Journal App will be documented in this file.
 
+## [1.4.1] - 2025-09-23
+
+### 🗑️ Account Deletion Fix
+- **Fixed Delete Account Button**: The red "Delete Account" button in Account Settings now works correctly with local backend
+- **Added Missing Endpoint**: Implemented `DELETE /api/auth/delete` in embedded-server.js
+- **Complete Data Cleanup**: Deletes all user trades, attachments, and account data in a single transaction
+- **Double Confirmation**: Maintains security with confirmation prompts ("DELETE" text required)
+
+### 🔧 Technical Improvements
+- **Backend Consistency**: Local backend now has same account deletion capabilities as cloud backend
+- **Data Integrity**: Proper cleanup sequence: attachments → trades → user account
+- **Error Handling**: Better logging and error messages for account deletion process
+
+### 🧹 Data Management
+- **Persistent Trade Cleanup**: Removes leftover example/demo trades when deleting account
+- **Storage Cleanup**: Automatically saves changes to disk after account deletion
+
+## [1.4.0] - 2025-09-22
+
+### 🌐 Backend Architecture Overhaul
+- **Flexible Backend Selection**: Choose between local (embedded) and cloud (Render.com) backends
+- **Automatic Detection**: Smart backend detection and failover system
+- **Cloud Backend**: Professional hosted backend at https://trading-journal-api-9vt9.onrender.com
+- **Dynamic Configuration**: Backend settings configurable through Account Settings UI
+
+### ⚡ Startup Improvements
+- **Resilient Loading**: Frontend loads even if local backend fails
+- **Background Detection**: Automatic backend availability testing on startup
+- **User Notifications**: Visual feedback on backend status and connectivity
+- **Fallback System**: Seamless switch to cloud backend if local backend unavailable
+
+### 🔧 Technical Enhancements
+- **Dynamic API Calls**: All API calls now use configurable backend URLs
+- **Configuration Manager**: Centralized backend configuration management
+- **Improved Error Handling**: Better error messages and recovery options
+- **Version Compatibility**: Maintains compatibility with existing local data
+
 ## [1.3.0] - 2025-09-22
 
 ### 🎯 Major Feature: Data Persistence
