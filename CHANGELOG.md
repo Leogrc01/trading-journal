@@ -2,6 +2,23 @@
 
 All notable changes to the Trading Journal App will be documented in this file.
 
+## [1.4.2] - 2025-09-23
+
+### ☁️ Cloud-First Architecture
+- **Default Cloud Backend**: New accounts are now created on cloud backend by default
+- **Better User Experience**: No more local-only accounts that can't be accessed elsewhere
+- **Centralized Data**: All user data stored securely on professional cloud infrastructure
+- **Account Migration**: Existing local accounts can switch to cloud mode in Account Settings
+
+### 🔧 Configuration Changes
+- **Cloud Mode Default**: ConfigManager now defaults to 'cloud' instead of 'local'
+- **Auto-Detection Priority**: Cloud backend tested first during auto-detection
+- **Seamless Fallback**: Still supports local backend for offline usage
+
+### 🗑️ Data Cleanup
+- **Manual Account Removal**: Cleaned up problematic local accounts
+- **Fresh Start**: Users can now create accounts properly on cloud infrastructure
+
 ## [1.4.1] - 2025-09-23
 
 ### 🗑️ Account Deletion Fix

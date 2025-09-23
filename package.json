@@ -1,6 +1,6 @@
 {
   "name": "trading-journal-app",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "A comprehensive trading journal application to track, analyze, and improve your trading performance. Features screenshot attachments, persistent data storage, and flexible backend configuration!",
   "main": "main.js",
   "scripts": {

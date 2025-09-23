@@ -7,7 +7,7 @@ class ConfigManager {
         this.storageKey = 'trading-journal-config';
         this.defaultConfig = {
             backend: {
-                mode: 'local',
+                mode: 'cloud',
                 local: {
                     url: 'http://localhost:3001'
                 },
@@ -113,7 +113,7 @@ class ConfigManager {
 
     // Auto-detect best backend
     async autoDetectBackend() {
-        const modes = ['local', 'cloud'];
+        const modes = ['cloud', 'local']; // Préférer le cloud d'abord
         
         for (const mode of modes) {
             const result = await this.testBackendConnection(mode);
@@ -124,9 +124,9 @@ class ConfigManager {
             }
         }
         
-        // No backend working, default to local
-        console.warn('No backend responding, defaulting to local');
-        this.setBackendMode('local');
+        // No backend working, default to cloud
+        console.warn('No backend responding, defaulting to cloud');
+        this.setBackendMode('cloud');
         return { success: false, error: 'No backend available' };
     }
 
