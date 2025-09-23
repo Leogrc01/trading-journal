@@ -1601,16 +1601,29 @@
 
         async function loadDashboard() {
             try {
+                console.log('📋 Loading dashboard...');
+                console.log('Current authToken:', !!authToken);
+                console.log('LocalStorage token:', !!localStorage.getItem('authToken'));
+                
                 // Auto-login with demo account if no token
-                if (!localStorage.getItem('authToken')) {
+                if (!authToken && !localStorage.getItem('authToken')) {
+                    console.log('🔑 No auth token found, attempting auto-login...');
                     await autoLoginDemo();
                 }
                 
+                // Update authToken from localStorage if needed
+                if (!authToken && localStorage.getItem('authToken')) {
+                    authToken = localStorage.getItem('authToken');
+                    console.log('🔄 Updated authToken from localStorage');
+                }
+                
+                console.log('📡 Making dashboard API calls...');
                 const [dashboardData, allTrades] = await Promise.all([
                     apiCall('/analytics/dashboard'),
                     apiCall('/trades')
                 ]);
 
+                console.log('✅ Dashboard data loaded successfully');
                 renderMetrics(dashboardData.overview);
                 renderRecentTrades(dashboardData.recentTrades);
                 renderOpenTrades(allTrades.trades.filter(t => t.status === 'OPEN'));
@@ -1619,15 +1632,17 @@
                 loadCalendarState();
 
             } catch (error) {
-                console.error('Dashboard loading error:', error);
+                console.error('❌ Dashboard loading error:', error);
                 document.getElementById('dashboardMetrics').innerHTML = 
-                    '<div class="alert alert-error">Failed to load dashboard data</div>';
+                    `<div class="alert alert-error">Failed to load dashboard data<br><small>Error: ${error.message}</small></div>`;
             }
         }
         
         async function autoLoginDemo() {
             try {
                 const API_BASE = getAPIBase();
+                console.log('🔍 Attempting auto-login to demo account via:', API_BASE);
+                
                 const response = await fetch(`${API_BASE}/auth/login`, {
                     method: 'POST',
                     headers: {
@@ -1641,14 +1656,17 @@
                 
                 if (response.ok) {
                     const data = await response.json();
+                    authToken = data.token; // Update global variable
                     localStorage.setItem('authToken', data.token);
                     currentUser = data.user;
-                    console.log('🚀 Auto-logged in as demo user');
+                    localStorage.setItem('userData', JSON.stringify(currentUser));
+                    console.log('✅ Auto-logged in as demo user successfully');
                 } else {
-                    console.error('Demo login failed');
+                    const errorData = await response.json().catch(() => ({}));
+                    console.error('❌ Demo login failed:', response.status, errorData);
                 }
             } catch (error) {
-                console.error('Auto-login error:', error);
+                console.error('❌ Auto-login error:', error);
             }
         }
 
