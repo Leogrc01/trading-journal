@@ -1115,7 +1115,26 @@
     <script>
         // Dynamic API_BASE using configManager
         function getAPIBase() {
-            return configManager ? configManager.getBackendUrl() + '/api' : 'http://localhost:3001/api';
+            // First try to use configManager if available
+            if (configManager && typeof configManager.getBackendUrl === 'function') {
+                try {
+                    const url = configManager.getBackendUrl();
+                    if (url && url !== 'http://localhost:3001') {
+                        return url + '/api';
+                    }
+                } catch (error) {
+                    console.warn('ConfigManager error, using fallback:', error);
+                }
+            }
+            
+            // Check if we're in packaged app (can't use local backend)
+            if (typeof process !== 'undefined' && process.resourcesPath) {
+                // Packaged app - use cloud backend
+                return 'https://trading-journal-api-9vt9.onrender.com/api';
+            }
+            
+            // Development fallback
+            return 'http://localhost:3001/api';
         }
         
         let authToken = localStorage.getItem('authToken');
@@ -1165,16 +1184,22 @@
 
             try {
                 const API_BASE = getAPIBase();
+                console.log(`🚀 API Call: ${method} ${API_BASE + endpoint}`);
+                
                 const response = await fetch(API_BASE + endpoint, config);
                 const result = await response.json();
                 
                 if (!response.ok) {
-                    throw new Error(result.message || 'API call failed');
+                    console.error(`❌ API Error ${response.status}:`, result);
+                    throw new Error(result.message || `API call failed (${response.status})`);
                 }
                 
+                console.log(`✅ API Success: ${method} ${endpoint}`);
                 return result;
             } catch (error) {
-                console.error('API Error:', error);
+                console.error('❌ API Error:', error);
+                console.error('API Base URL:', getAPIBase());
+                console.error('ConfigManager available:', !!configManager);
                 throw error;
             }
         }
@@ -2099,21 +2124,24 @@
         
         // Initialize backend configuration on app startup
         async function initializeBackendOnStartup() {
-            if (!configManager) {
-                console.warn('ConfigManager not loaded, waiting...');
-                // Wait a bit for configManager to load
+            console.log('🔍 Initializing backend configuration...');
+            
+            // Wait for configManager to be available
+            let attempts = 0;
+            while (!configManager && attempts < 10) {
+                console.log(`Waiting for ConfigManager... (attempt ${attempts + 1}/10)`);
                 await new Promise(resolve => setTimeout(resolve, 100));
+                attempts++;
             }
             
             if (!configManager) {
-                console.error('ConfigManager still not available, using default local backend');
+                console.error('ConfigManager not available after 1 second, using smart fallback');
+                showStartupNotification('⚠️ Using smart backend detection', 'warning');
                 return;
             }
             
             try {
                 console.log('🔍 Auto-detecting best backend on startup...');
-                
-                // Show a temporary notification
                 showStartupNotification('🔍 Detecting best backend...', 'info');
                 
                 const result = await configManager.autoDetectBackend();
@@ -2122,12 +2150,12 @@
                     console.log(`✅ Auto-detected and configured ${result.mode} backend: ${result.url}`);
                     showStartupNotification(`✅ Using ${result.mode} backend`, 'success');
                 } else {
-                    console.warn('⚠️ No backend available, will try local as fallback');
-                    showStartupNotification('⚠️ Backend detection failed - using local fallback', 'warning');
+                    console.warn('⚠️ Backend auto-detection failed, using smart fallback');
+                    showStartupNotification('⚠️ Using cloud backend fallback', 'warning');
                 }
             } catch (error) {
                 console.error('❌ Backend auto-detection failed:', error);
-                showStartupNotification('❌ Backend detection error - using local fallback', 'error');
+                showStartupNotification('❌ Using cloud backend fallback', 'error');
             }
         }
         
