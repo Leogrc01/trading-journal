@@ -138,7 +138,10 @@ app.post('/api/auth/register', async (req, res) => {
         
         const existingUser = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
         if (existingUser.rows.length > 0) {
-            return res.status(400).json({ error: 'User already exists' });
+            return res.status(400).json({ 
+                error: 'Account already exists',
+                message: `An account with the email address "${email}" already exists. Please use a different email or try logging in instead.`
+            });
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -170,15 +173,23 @@ app.post('/api/auth/login', async (req, res) => {
     try {
         const { email, password } = req.body;
 
+        // Check if email exists
         const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
         if (result.rows.length === 0) {
-            return res.status(401).json({ error: 'Invalid credentials' });
+            return res.status(401).json({ 
+                error: 'Email not found',
+                message: 'No account found with this email address. Please check your email or create a new account.'
+            });
         }
 
+        // Check password
         const user = result.rows[0];
         const validPassword = await bcrypt.compare(password, user.password);
         if (!validPassword) {
-            return res.status(401).json({ error: 'Invalid credentials' });
+            return res.status(401).json({ 
+                error: 'Incorrect password',
+                message: 'The password you entered is incorrect. Please try again.'
+            });
         }
 
         const token = jwt.sign(
